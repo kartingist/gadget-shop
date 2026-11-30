@@ -1,0 +1,199 @@
+syntax = "proto3";
+
+package gadgetshop.v1;
+
+message Empty {}
+
+message ProductSpec {
+  string key = 1;
+  string value = 2;
+}
+
+message Product {
+  string id = 1;
+  string sku = 2;
+  string name = 3;
+  string category = 4;
+  string category_label = 5;
+  int32 price_rub = 6;
+  int32 stock = 7;
+  string short_description = 8;
+  string description = 9;
+  string image_url = 10;
+  repeated ProductSpec specs = 11;
+  string badge = 12;
+}
+
+message Category {
+  string id = 1;
+  string label = 2;
+  int32 count = 3;
+}
+
+message ListProductsRequest {
+  string category = 1;
+  string search = 2;
+  string sort_by = 3; // "default" | "price_asc" | "price_desc" | "name"
+}
+
+message ListProductsResponse {
+  repeated Product products = 1;
+  int32 total = 2;
+}
+
+message GetProductRequest {
+  string id = 1;
+}
+
+message ListCategoriesResponse {
+  repeated Category categories = 1;
+}
+
+message CartItem {
+  Product product = 1;
+  int32 quantity = 2;
+  int32 line_total_rub = 3;
+}
+
+message Cart {
+  string session_id = 1;
+  repeated CartItem items = 2;
+  int32 total_items = 3;
+  int32 subtotal_rub = 4;
+}
+
+message CartRequest {
+  string session_id = 1;
+}
+
+message AddToCartRequest {
+  string session_id = 1;
+  string product_id = 2;
+  int32 quantity = 3;
+}
+
+message UpdateCartItemRequest {
+  string session_id = 1;
+  string product_id = 2;
+  int32 quantity = 3;
+}
+
+message RemoveFromCartRequest {
+  string session_id = 1;
+  string product_id = 2;
+}
+
+message OrderItem {
+  string product_id = 1;
+  string sku = 2;
+  string name = 3;
+  int32 price_rub = 4;
+  int32 quantity = 5;
+  int32 line_total_rub = 6;
+}
+
+message Order {
+  string id = 1;
+  string session_id = 2;
+  string customer_name = 3;
+  string customer_email = 4;
+  string shipping_address = 5;
+  string delivery_method = 6; // "courier" | "pickup"
+  repeated OrderItem items = 7;
+  int32 subtotal_rub = 8;
+  int32 shipping_rub = 9;
+  int32 total_rub = 10;
+  string status = 11; // "AWAITING_PAYMENT" | "PAID" | "PAYMENT_FAILED" | "CANCELLED"
+  string payment_intent_id = 12;
+  string created_at = 13;
+}
+
+message CreateOrderRequest {
+  string session_id = 1;
+  string customer_name = 2;
+  string customer_email = 3;
+  string shipping_address = 4;
+  string delivery_method = 5;
+}
+
+message GetOrderRequest {
+  string order_id = 1;
+}
+
+message ListOrdersRequest {
+  string session_id = 1;
+}
+
+message ListOrdersResponse {
+  repeated Order orders = 1;
+}
+
+message CreatePaymentIntentRequest {
+  string order_id = 1;
+  int32 amount_rub = 2;
+  string currency = 3;
+}
+
+message PaymentIntent {
+  string id = 1;
+  string order_id = 2;
+  int32 amount_rub = 3;
+  string currency = 4;
+  string status = 5; // "REQUIRES_PAYMENT_METHOD" | "REQUIRES_3DS" | "SUCCEEDED" | "FAILED"
+  string card_last4 = 6;
+  string failure_reason = 7;
+  string created_at = 8;
+  string updated_at = 9;
+}
+
+message ConfirmPaymentRequest {
+  string payment_intent_id = 1;
+  string card_number = 2;
+  string expiry = 3;
+  string cvc = 4;
+  string cardholder = 5;
+  string three_ds_code = 6;
+}
+
+message PaymentResult {
+  PaymentIntent intent = 1;
+  bool requires_3ds = 2;
+  string receipt_number = 3;
+  string gateway_trace_id = 4;
+}
+
+message GetPaymentIntentRequest {
+  string payment_intent_id = 1;
+}
+
+service CatalogService {
+  rpc ListProducts(ListProductsRequest) returns (ListProductsResponse);
+  rpc GetProduct(GetProductRequest) returns (Product);
+  rpc ListCategories(Empty) returns (ListCategoriesResponse);
+}
+
+service CartService {
+  rpc GetCart(CartRequest) returns (Cart);
+  rpc AddToCart(AddToCartRequest) returns (Cart);
+  rpc UpdateCartItem(UpdateCartItemRequest) returns (Cart);
+  rpc RemoveFromCart(RemoveFromCartRequest) returns (Cart);
+  rpc ClearCart(CartRequest) returns (Cart);
+}
+
+service OrderService {
+  rpc CreateOrder(CreateOrderRequest) returns (Order);
+  rpc GetOrder(GetOrderRequest) returns (Order);
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+  rpc UpdateOrderPaymentStatus(UpdateOrderPaymentStatusRequest) returns (Order);
+}
+
+message UpdateOrderPaymentStatusRequest {
+  string order_id = 1;
+  string status = 2;
+}
+
+service PaymentService {
+  rpc CreatePaymentIntent(CreatePaymentIntentRequest) returns (PaymentIntent);
+  rpc ConfirmPayment(ConfirmPaymentRequest) returns (PaymentResult);
+  rpc GetPaymentIntent(GetPaymentIntentRequest) returns (PaymentIntent);
+}
